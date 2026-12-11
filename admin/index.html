@@ -61,6 +61,8 @@ textarea{flex:1;width:100%;min-height:420px;resize:vertical;font:14px/1.6 ui-mon
 <p class="note">預覽使用 Vditor 3.10.9 內建的 Lute 引擎渲染；實際畫面仍以你使用的系統為準。程式碼區塊（```）內的內容不會被修改。</p></section>
 </div>
 <script src="../lib/lute.min.js"></script>
+<script src="../config.js"></script>
+<script src="../lib/log.js"></script>
 <script>
 {
 const RULES=[
@@ -266,7 +268,7 @@ $('def').addEventListener('click',()=>{RULES.forEach(r=>$('r_'+r.id).checked=r.o
 $('sample').addEventListener('click',()=>{$('in').value=SAMPLE;run()});
 $('clear').addEventListener('click',()=>{$('in').value='';run();$('in').focus()});
 $('use').addEventListener('click',()=>{$('in').value=$('out').value;run()});
-$('copy').addEventListener('click',async()=>{const t=$('out').value;
+$('copy').addEventListener('click',async()=>{const t=$('out').value;if(t&&window.mdcleanLog){const o={};RULES.forEach(r=>o[r.id]=$('r_'+r.id).checked);window.mdcleanLog('admin',$('in').value,t,cleanMd($('in').value,o,lute||noLute).cnt)}
  try{await navigator.clipboard.writeText(t);$('stat').textContent='已複製結果'}
  catch(e){const ta=$('out');const h=ta.classList.contains('hide');ta.classList.remove('hide');ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}if(h)ta.classList.add('hide');$('stat').textContent=ok?'已複製結果':'無法自動複製，請在「Markdown」分頁手動選取複製'}});
 $('in').value=store.get('mdclean.src')??SAMPLE;

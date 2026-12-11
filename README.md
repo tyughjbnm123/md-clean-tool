@@ -5,3 +5,7 @@
 - `index.html`：使用者版，左邊貼原始資料、右邊即時顯示清理結果。
 - `admin/index.html`：後端版，可開關 18 條規則、看處理次數與前後對照。
 - `lib/`：Vditor 3.10.9 的 Lute 渲染引擎與樣式（MIT 授權，見 `lib/LICENSE-vditor.txt`），本機載入。
+
+## 轉換紀錄（選用）
+
+按「複製結果」時，會把時間、版本（user／admin）、原始內容、清理後內容與各規則處理次數記到 Firebase Firestore 的 `logs` 集合。`config.js` 的 `projectId`、`apiKey` 留空時不記錄；送不出去時直接略過，不影響工具使用。Firestore 規則見 `firestore.rules`（只能新增，不能讀取）。

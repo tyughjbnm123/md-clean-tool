@@ -56,6 +56,8 @@ textarea{resize:none;font:14px/1.6 ui-monospace,Consolas,"Noto Sans TC",monospac
 </div>
 <div id="rules" hidden></div>
 <script src="lib/lute.min.js"></script>
+<script src="config.js"></script>
+<script src="lib/log.js"></script>
 <script>
 {
 const RULES=[
@@ -243,7 +245,7 @@ $('rules').addEventListener('change',run);
 document.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('[data-r]').forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.r==='md'?'out':'pv').classList.toggle('hide',x!==b)});run()}));
 $('clear').addEventListener('click',()=>{$('in').value='';run();$('in').focus()});
-$('copy').addEventListener('click',async()=>{const t=$('out').value;if(!t){$('stat').textContent='沒有可複製的內容';return}
+$('copy').addEventListener('click',async()=>{const t=$('out').value;if(t&&window.mdcleanLog){const o={};RULES.forEach(r=>o[r.id]=$('r_'+r.id).checked);window.mdcleanLog('user',$('in').value,t,cleanMd($('in').value,o,lute||noLute).cnt)}if(!t){$('stat').textContent='沒有可複製的內容';return}
  let ok=false;try{await navigator.clipboard.writeText(t);ok=true}
  catch(e){const ta=$('out');const h=ta.classList.contains('hide');ta.classList.remove('hide');ta.select();try{ok=document.execCommand('copy')}catch(_){}if(h)ta.classList.add('hide')}
  $('stat').textContent=ok?'已複製結果':'無法自動複製，請在右邊框內全選後複製';setTimeout(()=>$('stat').textContent=msg,2000)});

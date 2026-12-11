@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 轉換紀錄：任何人只能新增，不能讀取、修改、刪除（在 Firebase 後台看紀錄不受影響）
+    match /logs/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['t','ver','src','out','cnt','total'])
+                    && request.resource.data.ver in ['user','admin']
+                    && request.resource.data.src is string && request.resource.data.src.size() <= 400000
+                    && request.resource.data.out is string && request.resource.data.out.size() <= 400000;
+      allow read, update, delete: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
