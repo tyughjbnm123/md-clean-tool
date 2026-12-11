@@ -1,13 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 轉換紀錄：任何人只能新增，不能讀取、修改、刪除（在 Firebase 後台看紀錄不受影響）
+    // 轉換紀錄：任何人只能新增；只有管理者帳號能讀取、刪除
     match /logs/{id} {
       allow create: if request.resource.data.keys().hasOnly(['t','ver','src','out','cnt','total'])
                     && request.resource.data.ver in ['user','admin']
                     && request.resource.data.src is string && request.resource.data.src.size() <= 400000
                     && request.resource.data.out is string && request.resource.data.out.size() <= 400000;
-      allow read, update, delete: if false;
+      // 後端版：只有指定的管理者帳號登入後可以讀取與刪除（把下面的 email 換成你在 Firebase Authentication 建立的帳號）
+      allow read, delete: if request.auth != null && request.auth.token.email in ['ADMIN_EMAIL'];
+      allow update: if false;
     }
     match /{document=**} {
       allow read, write: if false;

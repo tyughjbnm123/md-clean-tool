@@ -12,7 +12,6 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111522,#e6e9f2);--mute:light-dark(#566078,#9aa3ba);--line:light-dark(#d5dbea,#263052);--zone:light-dark(#f4f6fc,#121933);--acc:#1240e0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-top:4px solid var(--acc);border-bottom:1px solid var(--line)}
 h1{font-size:18px;font-weight:700;margin:0 12px 0 0}
@@ -20,7 +19,7 @@ button{min-height:38px;padding:0 14px;font:inherit;font-size:14px;border:1px sol
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #stat{font-size:14px;color:var(--mute);margin-left:auto}
-.wrap{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
+.wrap{height:max(420px,calc(100vh - 62px));display:grid;grid-template-columns:1fr 1fr}
 .pane{display:flex;flex-direction:column;padding:12px 16px 16px;min-height:0}
 .pane+.pane{border-left:1px solid var(--line)}
 .ph{display:flex;align-items:center;gap:6px;margin-bottom:8px;min-height:32px}
@@ -45,8 +44,8 @@ textarea{resize:none;font:14px/1.6 ui-monospace,Consolas,"Noto Sans TC",monospac
 .rule small{grid-column:2/4;font-size:13px;color:var(--mute);line-height:1.45}
 .rule .n{font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
 .rule .n.hit{color:var(--acc)}
-@media(max-width:760px){.wrap{grid-template-columns:1fr}.pane+.pane{border-left:0;border-top:1px solid var(--line)}textarea,.view{min-height:260px}#stat{margin-left:0;width:100%}}
-</style></head><body>
+@media(max-width:760px){.wrap{grid-template-columns:1fr;height:auto}.pane+.pane{border-left:0;border-top:1px solid var(--line)}textarea,.view{min-height:260px}#stat{margin-left:0;width:100%}}
+</style><link rel="stylesheet" href="lib/history.css"></head><body>
 <div class="bar"><h1>Markdown 格式清理</h1><button id="clear">清空</button><span id="stat" aria-live="polite"></span></div>
 <div class="wrap">
 <section class="pane"><div class="ph"><h2>原始資料</h2></div>
@@ -54,10 +53,12 @@ textarea{resize:none;font:14px/1.6 ui-monospace,Consolas,"Noto Sans TC",monospac
 <section class="pane"><div class="ph"><h2>清理結果</h2><button class="pri" id="copy">複製結果</button><button class="tab" data-r="md" aria-selected="true">Markdown</button><button class="tab" data-r="pv" aria-selected="false">預覽</button></div>
 <textarea id="out" readonly spellcheck="false"></textarea><div id="pv" class="view vditor-reset hide"></div></section>
 </div>
+<section class="hist" id="hist"></section>
 <div id="rules" hidden></div>
 <script src="lib/lute.min.js"></script>
 <script src="config.js"></script>
 <script src="lib/log.js"></script>
+<script src="lib/history.js"></script>
 <script>
 {
 const RULES=[
@@ -245,11 +246,12 @@ $('rules').addEventListener('change',run);
 document.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('[data-r]').forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.r==='md'?'out':'pv').classList.toggle('hide',x!==b)});run()}));
 $('clear').addEventListener('click',()=>{$('in').value='';run();$('in').focus()});
-$('copy').addEventListener('click',async()=>{const t=$('out').value;if(t&&window.mdcleanLog){const o={};RULES.forEach(r=>o[r.id]=$('r_'+r.id).checked);window.mdcleanLog('user',$('in').value,t,cleanMd($('in').value,o,lute||noLute).cnt)}if(!t){$('stat').textContent='沒有可複製的內容';return}
+$('copy').addEventListener('click',async()=>{const t=$('out').value;if(t&&window.mdcleanLog){const o={};RULES.forEach(r=>o[r.id]=$('r_'+r.id).checked);const cn=cleanMd($('in').value,o,lute||noLute).cnt;window.mdcleanLog('user',$('in').value,t,cn);let tt=0;for(const k in cn)tt+=cn[k];window.mdcleanHist&&mdcleanHist.addLocal($('in').value,t,tt)}if(!t){$('stat').textContent='沒有可複製的內容';return}
  let ok=false;try{await navigator.clipboard.writeText(t);ok=true}
  catch(e){const ta=$('out');const h=ta.classList.contains('hide');ta.classList.remove('hide');ta.select();try{ok=document.execCommand('copy')}catch(_){}if(h)ta.classList.add('hide')}
  $('stat').textContent=ok?'已複製結果':'無法自動複製，請在右邊框內全選後複製';setTimeout(()=>$('stat').textContent=msg,2000)});
 $('in').value=store.get('mdclean.src')??'';
+window.mdcleanHist&&mdcleanHist.initLocal($('hist'));
 run();
 let tries=0;const wait=setInterval(()=>{if(window.Lute||++tries>100){clearInterval(wait);run()}},100);
 }

@@ -49,7 +49,7 @@ textarea{flex:1;width:100%;min-height:420px;resize:vertical;font:14px/1.6 ui-mon
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 @media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}aside{grid-column:1/-1;order:3;position:static;max-height:none;border-right:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 18px}aside h2,aside .mini{grid-column:1/-1}}
 @media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}.pane{border-right:0;border-bottom:1px solid var(--line)}textarea,.view{min-height:300px}#stat{margin-left:0;width:100%}}
-</style></head><body>
+</style><link rel="stylesheet" href="../lib/history.css"></head><body>
 <header class="top"><h1>Markdown 格式清理・後端版</h1><p>貼上 Markdown，清掉在所見即所得編輯器裡產生的多餘格式。全部在瀏覽器內處理，不會上傳內容。</p></header>
 <div class="bar"><button id="use">結果放回左邊</button><button id="sample">載入範例</button><button id="clear">清空</button><span id="stat" aria-live="polite">載入渲染引擎中…</span></div>
 <div class="wrap">
@@ -60,9 +60,11 @@ textarea{flex:1;width:100%;min-height:420px;resize:vertical;font:14px/1.6 ui-mon
 <div id="pv" class="view vditor-reset hide"></div><textarea id="out" readonly spellcheck="false"></textarea><div id="df" class="view diff hide"></div>
 <p class="note">預覽使用 Vditor 3.10.9 內建的 Lute 引擎渲染；實際畫面仍以你使用的系統為準。程式碼區塊（```）內的內容不會被修改。</p></section>
 </div>
+<section class="hist" id="hist"></section>
 <script src="../lib/lute.min.js"></script>
 <script src="../config.js"></script>
 <script src="../lib/log.js"></script>
+<script src="../lib/history.js"></script>
 <script>
 {
 const RULES=[
@@ -272,6 +274,7 @@ $('copy').addEventListener('click',async()=>{const t=$('out').value;if(t&&window
  try{await navigator.clipboard.writeText(t);$('stat').textContent='已複製結果'}
  catch(e){const ta=$('out');const h=ta.classList.contains('hide');ta.classList.remove('hide');ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}if(h)ta.classList.add('hide');$('stat').textContent=ok?'已複製結果':'無法自動複製，請在「Markdown」分頁手動選取複製'}});
 $('in').value=store.get('mdclean.src')??SAMPLE;
+window.mdcleanHist&&mdcleanHist.initAdmin($('hist'));
 run();
 let tries=0;const wait=setInterval(()=>{if(window.Lute||++tries>100){clearInterval(wait);run()}},100);
 }
