@@ -8,4 +8,4 @@
 
 ## 轉換紀錄（選用）
 
-按「複製結果」時，會把時間、版本（user／admin）、原始內容、清理後內容與各規則處理次數記到 Firebase Firestore 的 `logs` 集合。`config.js` 的 `projectId`、`apiKey` 留空時不記錄；送不出去時直接略過，不影響工具使用。Firestore 規則見 `firestore.rules`（只能新增，不能讀取）。
+按「儲存」時，會把時間、版本（user／admin）、原始內容、清理後內容與各規則處理次數記到 Firebase Firestore 的 `logs` 集合。`config.js` 的 `projectId`、`apiKey` 留空時不記錄；送不出去時直接略過，不影響工具使用。Firestore 規則見 `firestore.rules`（只能新增，不能讀取）。

@@ -50,7 +50,7 @@ textarea{resize:none;font:14px/1.6 ui-monospace,Consolas,"Noto Sans TC",monospac
 <div class="wrap">
 <section class="pane"><div class="ph"><h2>原始資料</h2></div>
 <textarea id="in" spellcheck="false" placeholder="把要清理的 Markdown 貼在這裡，右邊會直接顯示結果。內容只在瀏覽器內處理，不會上傳。"></textarea></section>
-<section class="pane"><div class="ph"><h2>清理結果</h2><button class="pri" id="copy">複製結果</button><button class="tab" data-r="md" aria-selected="true">Markdown</button><button class="tab" data-r="pv" aria-selected="false">預覽</button></div>
+<section class="pane"><div class="ph"><h2>清理結果</h2><button class="pri" id="copy">複製結果</button><button id="save">儲存</button><button class="tab" data-r="md" aria-selected="true">Markdown</button><button class="tab" data-r="pv" aria-selected="false">預覽</button></div>
 <textarea id="out" readonly spellcheck="false"></textarea><div id="pv" class="view vditor-reset hide"></div></section>
 </div>
 <section class="hist" id="hist"></section>
@@ -246,7 +246,8 @@ $('rules').addEventListener('change',run);
 document.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('[data-r]').forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.r==='md'?'out':'pv').classList.toggle('hide',x!==b)});run()}));
 $('clear').addEventListener('click',()=>{$('in').value='';run();$('in').focus()});
-$('copy').addEventListener('click',async()=>{const t=$('out').value;if(t&&window.mdcleanLog){const o={};RULES.forEach(r=>o[r.id]=$('r_'+r.id).checked);const cn=cleanMd($('in').value,o,lute||noLute).cnt;window.mdcleanLog('user',$('in').value,t,cn);let tt=0;for(const k in cn)tt+=cn[k];window.mdcleanHist&&mdcleanHist.addLocal($('in').value,t,tt)}if(!t){$('stat').textContent='沒有可複製的內容';return}
+$('save').addEventListener('click',()=>{const t=$('out').value;if(!t){$('stat').textContent='沒有可儲存的內容';return}const src=$('in').value;const o={};RULES.forEach(r=>o[r.id]=$('r_'+r.id).checked);const cn=cleanMd(src,o,lute||noLute).cnt;let tt=0;for(const k in cn)tt+=cn[k];window.mdcleanLog&&mdcleanLog('user',src,t,cn);window.mdcleanHist&&mdcleanHist.addLocal(src,t,tt);$('stat').textContent='已儲存';setTimeout(()=>{$('stat').textContent=typeof msg!=='undefined'?msg:''},2000)});
+$('copy').addEventListener('click',async()=>{const t=$('out').value;if(!t){$('stat').textContent='沒有可複製的內容';return}
  let ok=false;try{await navigator.clipboard.writeText(t);ok=true}
  catch(e){const ta=$('out');const h=ta.classList.contains('hide');ta.classList.remove('hide');ta.select();try{ok=document.execCommand('copy')}catch(_){}if(h)ta.classList.add('hide')}
  $('stat').textContent=ok?'已複製結果':'無法自動複製，請在右邊框內全選後複製';setTimeout(()=>$('stat').textContent=msg,2000)});
