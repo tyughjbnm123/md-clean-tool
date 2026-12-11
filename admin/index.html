@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markdown 格式清理（後端版）</title>
+<meta name="claude:search" content="Markdown 格式清理工具：貼上 Markdown，自動清掉所見即所得編輯器留下的多餘格式，例如 &nbsp;、多餘的 <br />、空的粗體、全形標點旁外露的 **、多餘跳脫字元與重疊的清單符號。每條規則可個別開關並顯示處理次數，右側即時預覽、前後對照，可一鍵複製乾淨的 Markdown。類似 Markdown linter 或格式整理器。">
+<link rel="stylesheet" href="../lib/index.css">
+<style>
+/* VOICE: 安靜、精準的工具
+   IDEA: 工程規格表：左邊原料、右邊成品，中間是一排可開關的處理規則
+   PICTURE: 原文與結果並排的雙欄工作區本身
+   COLOUR: 鈷藍標題列、白底、淡藍規則區；夜間深藍黑
+   TYPE: Space Grotesk 600 標題＋Inter／Noto Sans TC 內文；LAYOUT: 標題列、規則欄＋雙欄工作區，窄螢幕依序堆疊 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111522,#e6e9f2);--mute:light-dark(#566078,#9aa3ba);--line:light-dark(#d5dbea,#263052);--zone:light-dark(#eef2ff,#121933);--acc:#1240e0;--del:light-dark(#fde8ea,#3a1820);--delt:light-dark(#a3122a,#ff9aa8);--add:light-dark(#e3f6e8,#12301c);--addt:light-dark(#11692c,#8fe0a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--acc);color:#fff;padding:18px max(3vw,14px) 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+h1{font:600 clamp(24px,3vw,34px)/1.05 "Space Grotesk","Noto Sans TC",sans-serif;margin:0}
+.top p{margin:0;font-size:14px;opacity:.9;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(3vw,14px);border-bottom:1px solid var(--line)}
+button{min-height:40px;padding:0 14px;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#stat{font-size:14px;color:var(--mute);margin-left:auto}
+.wrap{display:grid;grid-template-columns:280px minmax(0,1fr) minmax(0,1fr);gap:0;min-height:calc(100vh - 140px)}
+aside{background:var(--zone);padding:14px;border-right:1px solid var(--line);overflow:auto;max-height:calc(100vh - 140px);position:sticky;top:0}
+aside h2,.pane h2{font:600 15px/1.3 "Space Grotesk","Noto Sans TC",sans-serif;margin:0 0 8px}
+.rule{display:grid;grid-template-columns:22px 1fr auto;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.rule input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--acc)}
+.rule b{font-size:14px;font-weight:600}
+.rule small{grid-column:2/4;font-size:13px;color:var(--mute);line-height:1.45}
+.rule .n{font:600 13px Inter,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.rule .n.hit{color:var(--acc)}
+.mini{display:flex;gap:6px;margin:0 0 6px}.mini button{min-height:32px;font-size:13px;padding:0 10px}
+.pane{padding:14px;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.ph{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.ph h2{margin:0 auto 0 0}
+.tab{min-height:34px;font-size:13px;padding:0 12px}.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#out{background:var(--zone)}
+textarea{flex:1;width:100%;min-height:420px;resize:vertical;font:14px/1.6 ui-monospace,Consolas,"Noto Sans TC",monospace;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.view{flex:1;min-height:420px;border:1px solid var(--line);border-radius:6px;padding:14px 16px;overflow:auto;max-height:calc(100vh - 200px)}
+.vditor-reset{color:var(--ink)!important;font-size:15px}
+.vditor-reset table tr{background:transparent}
+.diff{font:13px/1.6 ui-monospace,Consolas,"Noto Sans TC",monospace;padding:10px 0}
+.diff div{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 10px}
+.diff .d{background:var(--del);color:var(--delt);text-decoration:line-through}
+.diff .a{background:var(--add);color:var(--addt)}
+.diff .d::before{content:"− "}.diff .a::before{content:"+ "}.diff .s::before{content:"  "}
+.diff .s{color:var(--mute)}
+.hide{display:none!important}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}aside{grid-column:1/-1;order:3;position:static;max-height:none;border-right:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 18px}aside h2,aside .mini{grid-column:1/-1}}
+@media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}.pane{border-right:0;border-bottom:1px solid var(--line)}textarea,.view{min-height:300px}#stat{margin-left:0;width:100%}}
+</style></head><body>
+<header class="top"><h1>Markdown 格式清理・後端版</h1><p>貼上 Markdown，清掉在所見即所得編輯器裡產生的多餘格式。全部在瀏覽器內處理，不會上傳內容。</p></header>
+<div class="bar"><button class="pri" id="copy">複製結果</button><button id="use">結果放回左邊</button><button id="sample">載入範例</button><button id="clear">清空</button><span id="stat" aria-live="polite">載入渲染引擎中…</span></div>
+<div class="wrap">
+<aside id="rules"><h2>清理規則</h2><div class="mini"><button id="all">全部開啟</button><button id="def">恢復預設</button></div></aside>
+<section class="pane"><div class="ph"><h2>原始資料</h2><button class="tab" data-l="src" aria-selected="true">Markdown</button><button class="tab" data-l="srcv" aria-selected="false">預覽</button></div>
+<textarea id="in" spellcheck="false" placeholder="把 Markdown 貼在這裡"></textarea><div id="inv" class="view vditor-reset hide"></div></section>
+<section class="pane"><div class="ph"><h2>清理結果</h2><button class="tab" data-r="md" aria-selected="true">Markdown</button><button class="tab" data-r="pv" aria-selected="false">預覽</button><button class="tab" data-r="df" aria-selected="false">前後對照</button></div>
+<div id="pv" class="view vditor-reset hide"></div><textarea id="out" readonly spellcheck="false"></textarea><div id="df" class="view diff hide"></div>
+<p class="note">預覽使用 Vditor 3.10.9 內建的 Lute 引擎渲染；實際畫面仍以你使用的系統為準。程式碼區塊（```）內的內容不會被修改。</p></section>
+</div>
+<script src="../lib/lute.min.js"></script>
+<script>
+{
+const RULES=[
+ {id:'zw',name:'零寬字元',desc:'刪除看不見的零寬空白（U+200B 等），常從網頁或編輯器複製時帶入。',on:true},
+ {id:'span',name:'span / font 標籤',desc:'拿掉 <span>、<font> 標籤，保留裡面的文字。',on:true},
+ {id:'nbspLine',name:'只有 &nbsp; 的行',desc:'整行只有 &nbsp; 的「撐空行」改為空行。若是刻意用 &nbsp; 留空白，請關閉。',on:true},
+ {id:'nbspInline',name:'文字中的 &nbsp;',desc:'文字中的 &nbsp; 改回一般空格。',on:true},
+ {id:'brLine',name:'只有 <br> 的行',desc:'整行只有 <br /> 的行改為空行。',on:true},
+ {id:'brEnd',name:'行尾 <br>',desc:'表格以外，行尾多出來的 <br />（換行本身已會斷行，<br /> 會再多一行空白）。表格內的 <br /> 不動。',on:true},
+ {id:'quadStar',name:'相鄰粗體 ****',desc:'「**甲****乙**」合併成「**甲乙**」；單獨的「****」刪除。',on:true},
+ {id:'emptyBold',name:'空的粗體 ** **',desc:'刪除中間沒有文字的粗體符號。',on:true},
+ {id:'boldSpace',name:'粗體內前後空白',desc:'「**文字 **」的空白移到 ** 外面；粗體內側有空白時不會變粗。',on:true},
+ {id:'boldPunct',name:'粗體旁全形標點',desc:'「**說明：**內容」改成「**說明**：內容」，讓 ** 不再外露。只在改了以後真的會變粗時才改。',on:true},
+ {id:'escape',name:'多餘跳脫字元 \\',desc:'刪除不影響顯示的反斜線（例如 \\_、\\#、1\\.）。每一個都先試算預覽，畫面相同才刪。',on:true},
+ {id:'listDouble',name:'重疊清單符號 * *',desc:'「* * 內容」（按了兩次列表或縮排）改成單一「* 內容」。',on:true},
+ {id:'emptyItem',name:'空的清單項目',desc:'刪除只有「*」「-」「1.」沒有內容的清單行。',on:true},
+ {id:'emptyHeading',name:'空的標題',desc:'刪除只有「#」沒有文字的標題行。',on:true},
+ {id:'lead',name:'行首半形空格',desc:'段落行首 1–3 個半形空格刪除。清單底下的縮排、4 格以上的縮排不動。',on:true},
+ {id:'leadFull',name:'行首全形空格',desc:'段落行首的全形空白（　）刪除。中文刻意縮排時請關閉。',on:false},
+ {id:'trail',name:'行尾空白',desc:'刪除行尾空格與 Tab。',on:true},
+ {id:'blank',name:'連續空行',desc:'兩行以上的空行合併成一行，並去掉開頭結尾的空行。',on:true}
+];
+function cleanMd(src,opt,lute){
+ const on=id=>opt[id]!==false&&(opt[id]||RULES.find(r=>r.id===id).on);
+ const cnt={};RULES.forEach(r=>cnt[r.id]=0);
+ const hit=(id,n=1)=>{cnt[id]+=n};
+ const render=s=>{try{return lute.Md2HTML(s)}catch(e){return null}};
+ let s=src.replace(/\r\n?/g,'\n');
+ if(on('zw')){s=s.replace(/[​‌‍⁠﻿]/g,()=>{hit('zw');return ''})}
+ let L=s.split('\n');
+ // mark fenced code
+ const code=[];let fence=null;
+ for(let i=0;i<L.length;i++){const m=L[i].match(/^\s{0,3}(`{3,}|~{3,})/);
+  if(fence){code[i]=true;if(m&&m[1][0]===fence[0]&&m[1].length>=fence.length&&/^\s{0,3}[`~]+\s*$/.test(L[i]))fence=null;}
+  else if(m){fence=m[1];code[i]=true}else code[i]=false}
+ const isTable=l=>/^\s*\|/.test(l)||/\|\s*$/.test(l);
+ const listRe=/^\s{0,3}([*+-]|\d{1,9}[.)])(\s|$)/;
+ let inList=false,prevBlank=true,out=[];
+ for(let i=0;i<L.length;i++){
+  let l=L[i];
+  if(code[i]){out.push(l);prevBlank=false;continue}
+  if(on('span')){l=l.replace(/<\/?(span|font)\b[^>]*>/gi,()=>{hit('span');return ''})}
+  if(on('nbspLine')&&/\S/.test(l)&&/^(\s|&nbsp;| )+$/i.test(l)){hit('nbspLine');l=''}
+  if(on('nbspInline')){l=l.replace(/(&nbsp;| )+/gi,()=>{hit('nbspInline');return ' '})}
+  const br=/<br\s*\/?>/i;
+  if(on('brLine')&&/\S/.test(l)&&/^(\s*<br\s*\/?>\s*)+$/i.test(l)){hit('brLine');l=''}
+  if(on('brEnd')&&!isTable(l)&&/<br\s*\/?>\s*$/i.test(l)&&/\S/.test(l.replace(/(<br\s*\/?>\s*)+$/i,''))){hit('brEnd');l=l.replace(/(\s*<br\s*\/?>)+\s*$/i,'')}
+  if(on('emptyHeading')&&/^\s{0,3}#{1,6}\s*$/.test(l)){hit('emptyHeading');l=''}
+  if(on('listDouble')){const m=l.match(/^(\s*)([*+-])[ \t]+(?:[*+-][ \t]+)+(?=\S)/);if(m){hit('listDouble');l=m[1]+m[2]+' '+l.slice(m[0].length)}}
+  if(on('emptyItem')&&/^\s*([*+-]|\d{1,9}[.)])\s*$/.test(l)){
+   // a lone "-" right under a paragraph is a heading underline: leave it
+   const prev=out.length?out[out.length-1]:'';
+   if(!( /^\s*-\s*$/.test(l)&&/\S/.test(prev)&&!listRe.test(prev))){hit('emptyItem');l=''}}
+  if(on('emptyBold')&&/^\s*\*\*[ \t\u3000]+\*\*\s*$/.test(l)){hit('emptyBold');l=''}
+  // bold
+  if(/\*\*/.test(l)&&!/^\s*(\*\s*){3,}$/.test(l))l=fixBold(l,on,hit,render);
+  if(on('escape')&&/\\[!-\/:-@\[-`{-~]/.test(l)&&!isTable(l))l=fixEsc(l,hit,render);
+  // leading spaces
+  const blank=!/\S/.test(l);
+  if(!blank){
+   const ind=l.match(/^ */)[0].length;
+   if(listRe.test(l)){inList=true}
+   else if(inList&&(ind>0||!prevBlank)){/* list continuation */}
+   else{inList=false;
+    if(on('lead')&&ind>0&&ind<4){hit('lead');l=l.slice(ind)}
+    if(on('leadFull')&&/^[ 　]*　/.test(l)){hit('leadFull');l=l.replace(/^[ 　]+/,'')}}
+  }
+  if(on('trail')&&/[ \t]+$/.test(l)&&/\S/.test(l)){hit('trail');l=l.replace(/[ \t]+$/,'')}
+  else if(on('trail')&&!/\S/.test(l))l='';
+  prevBlank=!/\S/.test(l);
+  out.push(l);
+ }
+ if(on('blank')){const o=[];let b=0;
+  for(let i=0;i<out.length;i++){const isB=out[i]===''&&!code[i];
+   if(isB){b++;if(b>1){hit('blank');continue}}else b=0;o.push(out[i])}
+  while(o.length&&o[0]===''){o.shift();}
+  while(o.length&&o[o.length-1]===''){o.pop();}
+  out=o}
+ return {text:out.join('\n')+(out.length?'\n':''),cnt};
+}
+function protectCode(l){const keep=[];return{t:l.replace(/(`+)[\s\S]*?\1/g,m=>{keep.push(m);return '\u0000'+(keep.length-1)+'\u0000'}),back:t=>t.replace(/\u0000(\d+)\u0000/g,(_,i)=>keep[+i])}}
+const strongN=h=>h==null?-1:(h.match(/<strong>/g)||[]).length;
+function fixBold(line,on,hit,render){
+ const p=protectCode(line);let t=p.t;
+ if(on('quadStar')){t=t.replace(/(^|[^*])\*{4}(?!\*)/g,(m,a)=>{hit('quadStar');return a})}
+ // pair ** runs
+ const pos=[];const re=/(?<!\*)\*\*(?!\*)/g;let m;while(m=re.exec(t))pos.push(m.index);
+ if(pos.length<2||pos.length%2)return p.back(t);
+ const WS=/^[ \t　]+|[ \t　]+$/g;
+ const CLOSE='：:，,。、；;！!？?）)」』】》〉…—．.';const OPEN='（(「『【《〈';
+ let res='',last=0;
+ for(let k=0;k<pos.length;k+=2){
+  const a=pos[k],b=pos[k+1];let inner=t.slice(a+2,b);
+  res+=t.slice(last,a);last=b+2;
+  if(on('emptyBold')&&!/[^ \t　]/.test(inner)){hit('emptyBold');res+=inner?' ':'';continue}
+  let pre='',post='';
+  if(on('boldSpace')){const l0=inner.match(/^[ \t　]+/),r0=inner.match(/[ \t　]+$/);
+   if(l0||r0){hit('boldSpace');pre=l0?l0[0]:'';post=r0?r0[0]:'';inner=inner.replace(WS,'')}}
+  if(on('boldPunct')){
+   let p2='',q2='',ii=inner;
+   const after=t[b+2]||'',before=res.slice(-1)||'';
+   while(ii.length>1&&CLOSE.includes(ii.slice(-1))&&after&&!/\s/.test(after)&&!post){q2=ii.slice(-1)+q2;ii=ii.slice(0,-1)}
+   while(ii.length>1&&OPEN.includes(ii[0])&&before&&!/\s/.test(before)&&!pre){p2+=ii[0];ii=ii.slice(1)}
+   // also matching closing bracket if we moved an opening one
+   if(p2&&!q2){const pair={'（':'）','(':')','「':'」','『':'』','【':'】','《':'》','〈':'〉'};const c=pair[p2.slice(-1)];if(c&&ii.endsWith(c)){q2=c;ii=ii.slice(0,-1)}}
+   if(p2||q2){const cand=pre+p2+'**'+ii+'**'+q2+post, orig=pre+'**'+inner+'**'+post;
+    const ctx=s=>res+s+t.slice(b+2);
+    if(strongN(render(p.back(ctx(cand))))>strongN(render(p.back(ctx(orig))))){hit('boldPunct');res+=cand;continue}}
+  }
+  res+=pre+'**'+inner+'**'+post;
+ }
+ res+=t.slice(last);
+ return p.back(res);
+}
+function fixEsc(line,hit,render){
+ const p=protectCode(line);let t=p.t;const base=render(p.back(t));if(base==null)return line;
+ let i=0;
+ while((i=t.indexOf('\\',i))>=0){
+  const c=t[i+1];
+  if(c&&/[!-\/:-@\[-`{-~]/.test(c)&&c!=='|'&&c!=='\\'){
+   const cand=t.slice(0,i)+t.slice(i+1);
+   if(render(p.back(cand))===base){t=cand;hit('escape');i+=1;continue}
+   i+=2;continue}
+  i+=(c==='\\')?2:1;
+ }
+ return p.back(t);
+}
+
+
+const SAMPLE=`## 年度員工旅遊報名說明
+
+   旅遊地點為花蓮，報名截止日為 **12 月 20 日 **。<br />
+&nbsp;
+&nbsp;
+
+**報名方式：**請填寫線上表單。<br />
+** **
+
+1\\. 每人限報一次
+2\\. 眷屬費用自付\\_另計
+
+* * A. 正職員工
+    B. 約聘人員
+*
+
+
+#
+
+**請參閱上述****第三點的說明。**
+
+說明**「集合地點」**另行通知，<span style="color:#333333">請準時出席</span>。
+
+| 項目 | 說明 |
+| --- | --- |
+| 住宿 | 雙人房<br />可加床 |
+| 費用 | 公司全額補助 |
+
+
+
+結尾段落&nbsp;&nbsp;有空格。   
+`;
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let opt={};try{opt=JSON.parse(store.get('mdclean.opt')||'{}')}catch(e){opt={}}
+const isOn=r=>opt[r.id]===undefined?r.on:!!opt[r.id];
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('rules').insertAdjacentHTML('beforeend',RULES.map(r=>`<label class="rule"><input type="checkbox" id="r_${r.id}" ${isOn(r)?'checked':''}><b>${esc(r.name)}</b><span class="n" id="n_${r.id}">0</span><small>${esc(r.desc)}</small></label>`).join(''));
+let lute=null;
+const noLute={Md2HTML:s=>null};
+function initLute(){if(lute||!window.Lute)return;lute=Lute.New();try{lute.SetSanitize(true)}catch(e){}}
+function html(md){if(!lute)return '<p>渲染引擎載入中…</p>';return lute.Md2HTML(md)}
+function diff(a,b){a=a.split('\n');b=b.split('\n');const n=a.length,m=b.length;
+ if(n*m>4e6)return '<div class="s">內容太長，無法顯示對照。</div>';
+ const D=Array.from({length:n+1},()=>new Uint16Array(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)D[i][j]=a[i]===b[j]?D[i+1][j+1]+1:Math.max(D[i+1][j],D[i][j+1]);
+ const o=[];let i=0,j=0;
+ while(i<n||j<m){if(i<n&&j<m&&a[i]===b[j]){o.push(['s',a[i]]);i++;j++}else if(i<n&&(j>=m||D[i+1][j]>=D[i][j+1])){o.push(['d',a[i]]);i++}else{o.push(['a',b[j]]);j++}}
+ return o.map(([c,t])=>`<div class="${c}">${esc(t)||' '}</div>`).join('');}
+let timer=0;
+function run(){initLute();
+ RULES.forEach(r=>opt[r.id]=$('r_'+r.id).checked);store.set('mdclean.opt',JSON.stringify(opt));
+ const src=$('in').value;store.set('mdclean.src',src);
+ const o={};RULES.forEach(r=>o[r.id]=opt[r.id]);
+ const {text,cnt}=cleanMd(src,o,lute||noLute);
+ $('out').value=text;
+ let tot=0;RULES.forEach(r=>{const el=$('n_'+r.id);const c=cnt[r.id];tot+=c;el.textContent=c;el.classList.toggle('hit',c>0)});
+ $('stat').textContent=src.trim()?(tot?`已清理 ${tot} 處`:'沒有找到要清理的格式'):'';
+ if(!lute)$('stat').textContent+='（渲染引擎載入中，跳脫字元與粗體標點規則稍後套用）';
+ if(!$('pv').classList.contains('hide'))$('pv').innerHTML=html(text);
+ if(!$('inv').classList.contains('hide'))$('inv').innerHTML=html(src);
+ if(!$('df').classList.contains('hide'))$('df').innerHTML=diff(src.replace(/\r\n?/g,'\n'),text);
+}
+const later=()=>{clearTimeout(timer);timer=setTimeout(run,60)};
+$('in').addEventListener('input',later);
+$('rules').addEventListener('change',run);
+document.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('[data-r]').forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.r==='md'?'out':x.dataset.r).classList.toggle('hide',x!==b)});run()}));
+document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-selected',x===b));
+ const v=b.dataset.l==='srcv';$('in').classList.toggle('hide',v);$('inv').classList.toggle('hide',!v);run()}));
+$('all').addEventListener('click',()=>{RULES.forEach(r=>$('r_'+r.id).checked=true);run()});
+$('def').addEventListener('click',()=>{RULES.forEach(r=>$('r_'+r.id).checked=r.on);run()});
+$('sample').addEventListener('click',()=>{$('in').value=SAMPLE;run()});
+$('clear').addEventListener('click',()=>{$('in').value='';run();$('in').focus()});
+$('use').addEventListener('click',()=>{$('in').value=$('out').value;run()});
+$('copy').addEventListener('click',async()=>{const t=$('out').value;
+ try{await navigator.clipboard.writeText(t);$('stat').textContent='已複製結果'}
+ catch(e){const ta=$('out');const h=ta.classList.contains('hide');ta.classList.remove('hide');ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}if(h)ta.classList.add('hide');$('stat').textContent=ok?'已複製結果':'無法自動複製，請在「Markdown」分頁手動選取複製'}});
+$('in').value=store.get('mdclean.src')??SAMPLE;
+run();
+let tries=0;const wait=setInterval(()=>{if(window.Lute||++tries>100){clearInterval(wait);run()}},100);
+}
+</script></body></html>
