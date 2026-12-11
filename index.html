@@ -47,11 +47,11 @@ textarea{resize:none;font:14px/1.6 ui-monospace,Consolas,"Noto Sans TC",monospac
 .rule .n.hit{color:var(--acc)}
 @media(max-width:760px){.wrap{grid-template-columns:1fr}.pane+.pane{border-left:0;border-top:1px solid var(--line)}textarea,.view{min-height:260px}#stat{margin-left:0;width:100%}}
 </style></head><body>
-<div class="bar"><h1>Markdown 格式清理</h1><button class="pri" id="copy">複製結果</button><button id="clear">清空</button><span id="stat" aria-live="polite"></span></div>
+<div class="bar"><h1>Markdown 格式清理</h1><button id="clear">清空</button><span id="stat" aria-live="polite"></span></div>
 <div class="wrap">
 <section class="pane"><div class="ph"><h2>原始資料</h2></div>
 <textarea id="in" spellcheck="false" placeholder="把要清理的 Markdown 貼在這裡，右邊會直接顯示結果。內容只在瀏覽器內處理，不會上傳。"></textarea></section>
-<section class="pane"><div class="ph"><h2>清理結果</h2><button class="tab" data-r="md" aria-selected="true">Markdown</button><button class="tab" data-r="pv" aria-selected="false">預覽</button></div>
+<section class="pane"><div class="ph"><h2>清理結果</h2><button class="pri" id="copy">複製結果</button><button class="tab" data-r="md" aria-selected="true">Markdown</button><button class="tab" data-r="pv" aria-selected="false">預覽</button></div>
 <textarea id="out" readonly spellcheck="false"></textarea><div id="pv" class="view vditor-reset hide"></div></section>
 </div>
 <div id="rules" hidden></div>

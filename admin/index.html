@@ -51,12 +51,12 @@ textarea{flex:1;width:100%;min-height:420px;resize:vertical;font:14px/1.6 ui-mon
 @media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}.pane{border-right:0;border-bottom:1px solid var(--line)}textarea,.view{min-height:300px}#stat{margin-left:0;width:100%}}
 </style></head><body>
 <header class="top"><h1>Markdown 格式清理・後端版</h1><p>貼上 Markdown，清掉在所見即所得編輯器裡產生的多餘格式。全部在瀏覽器內處理，不會上傳內容。</p></header>
-<div class="bar"><button class="pri" id="copy">複製結果</button><button id="use">結果放回左邊</button><button id="sample">載入範例</button><button id="clear">清空</button><span id="stat" aria-live="polite">載入渲染引擎中…</span></div>
+<div class="bar"><button id="use">結果放回左邊</button><button id="sample">載入範例</button><button id="clear">清空</button><span id="stat" aria-live="polite">載入渲染引擎中…</span></div>
 <div class="wrap">
 <aside id="rules"><h2>清理規則</h2><div class="mini"><button id="all">全部開啟</button><button id="def">恢復預設</button></div></aside>
 <section class="pane"><div class="ph"><h2>原始資料</h2><button class="tab" data-l="src" aria-selected="true">Markdown</button><button class="tab" data-l="srcv" aria-selected="false">預覽</button></div>
 <textarea id="in" spellcheck="false" placeholder="把 Markdown 貼在這裡"></textarea><div id="inv" class="view vditor-reset hide"></div></section>
-<section class="pane"><div class="ph"><h2>清理結果</h2><button class="tab" data-r="md" aria-selected="true">Markdown</button><button class="tab" data-r="pv" aria-selected="false">預覽</button><button class="tab" data-r="df" aria-selected="false">前後對照</button></div>
+<section class="pane"><div class="ph"><h2>清理結果</h2><button class="pri" id="copy" style="min-height:34px;font-size:13px">複製結果</button><button class="tab" data-r="md" aria-selected="true">Markdown</button><button class="tab" data-r="pv" aria-selected="false">預覽</button><button class="tab" data-r="df" aria-selected="false">前後對照</button></div>
 <div id="pv" class="view vditor-reset hide"></div><textarea id="out" readonly spellcheck="false"></textarea><div id="df" class="view diff hide"></div>
 <p class="note">預覽使用 Vditor 3.10.9 內建的 Lute 引擎渲染；實際畫面仍以你使用的系統為準。程式碼區塊（```）內的內容不會被修改。</p></section>
 </div>
