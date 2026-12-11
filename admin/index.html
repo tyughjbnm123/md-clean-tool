@@ -54,7 +54,7 @@ textarea{flex:1;width:100%;min-height:420px;resize:vertical;font:14px/1.6 ui-mon
 <div class="bar"><button id="use">結果放回左邊</button><button id="sample">載入範例</button><button id="clear">清空</button><span id="stat" aria-live="polite">載入渲染引擎中…</span></div>
 <div class="wrap">
 <aside id="rules"><h2>清理規則</h2><div class="mini"><button id="all">全部開啟</button><button id="def">恢復預設</button></div></aside>
-<section class="pane"><div class="ph"><h2>原始資料</h2><button class="tab" data-l="src" aria-selected="true">Markdown</button><button class="tab" data-l="srcv" aria-selected="false">預覽</button></div>
+<section class="pane"><div class="ph"><h2>原始資料</h2><button class="tab" data-l="src" aria-selected="true">輸入</button><button class="tab" data-l="srcv" aria-selected="false">預覽</button></div><div class="ph" style="font-size:13px;color:var(--mute)">輸入格式<button class="tab" data-f="md" aria-selected="true">Markdown</button><button class="tab" data-f="html" aria-selected="false">HTML</button><label id="lenBox" class="hide" style="display:flex;gap:4px;align-items:center">長句不轉標題，超過 <input id="longLen" type="number" min="0" max="200" value="0" style="width:56px;min-height:30px;font:inherit;padding:0 4px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)"> 字（0＝不限）</label></div>
 <textarea id="in" spellcheck="false" placeholder="把 Markdown 貼在這裡"></textarea><div id="inv" class="view vditor-reset hide"></div></section>
 <section class="pane"><div class="ph"><h2>清理結果</h2><button class="pri" id="copy" style="min-height:34px;font-size:13px">複製結果</button><button id="save" style="min-height:34px;font-size:13px">儲存</button><button class="tab" data-r="md" aria-selected="true">Markdown</button><button class="tab" data-r="pv" aria-selected="false">預覽</button><button class="tab" data-r="df" aria-selected="false">前後對照</button></div>
 <div id="pv" class="view vditor-reset hide"></div><textarea id="out" readonly spellcheck="false"></textarea><div id="df" class="view diff hide"></div>
@@ -65,6 +65,7 @@ textarea{flex:1;width:100%;min-height:420px;resize:vertical;font:14px/1.6 ui-mon
 <script src="../config.js"></script>
 <script src="../lib/log.js"></script>
 <script src="../lib/history.js"></script>
+<script src="../lib/html2md.js"></script>
 <script>
 {
 const RULES=[
@@ -246,7 +247,9 @@ function diff(a,b){a=a.split('\n');b=b.split('\n');const n=a.length,m=b.length;
 let timer=0;
 function run(){initLute();
  RULES.forEach(r=>opt[r.id]=$('r_'+r.id).checked);store.set('mdclean.opt',JSON.stringify(opt));
- const src=$('in').value;store.set('mdclean.src',src);
+ const raw=$('in').value;store.set('mdclean.src',raw);store.set('mdclean.fmt',fmt);
+ let src=raw;if(fmt==='html'&&raw.trim()&&window.html2md){try{src=html2md(raw,{longLen:+$('longLen').value||0})}catch(e){src='';$('stat').textContent='HTML 解析失敗：'+e.message}}
+ window.__mdsrc=src;
  const o={};RULES.forEach(r=>o[r.id]=opt[r.id]);
  const {text,cnt}=cleanMd(src,o,lute||noLute);
  $('out').value=text;
@@ -270,10 +273,16 @@ $('def').addEventListener('click',()=>{RULES.forEach(r=>$('r_'+r.id).checked=r.o
 $('sample').addEventListener('click',()=>{$('in').value=SAMPLE;run()});
 $('clear').addEventListener('click',()=>{$('in').value='';run();$('in').focus()});
 $('use').addEventListener('click',()=>{$('in').value=$('out').value;run()});
-$('save').addEventListener('click',()=>{const t=$('out').value;if(!t){$('stat').textContent='沒有可儲存的內容';return}const src=$('in').value;const o={};RULES.forEach(r=>o[r.id]=$('r_'+r.id).checked);const cn=cleanMd(src,o,lute||noLute).cnt;let tt=0;for(const k in cn)tt+=cn[k];window.mdcleanLog&&mdcleanLog('admin',src,t,cn);setTimeout(()=>window.mdcleanHist&&mdcleanHist.auth&&mdcleanHist.list(),800);$('stat').textContent='已儲存';setTimeout(()=>{$('stat').textContent=typeof msg!=='undefined'?msg:''},2000)});
+$('save').addEventListener('click',()=>{const t=$('out').value;if(!t){$('stat').textContent='沒有可儲存的內容';return}const src=$('in').value;const o={};RULES.forEach(r=>o[r.id]=$('r_'+r.id).checked);const cn=cleanMd(window.__mdsrc||src,o,lute||noLute).cnt;let tt=0;for(const k in cn)tt+=cn[k];window.mdcleanLog&&mdcleanLog('admin',src,t,cn);setTimeout(()=>window.mdcleanHist&&mdcleanHist.auth&&mdcleanHist.list(),800);$('stat').textContent='已儲存';setTimeout(()=>{$('stat').textContent=typeof msg!=='undefined'?msg:''},2000)});
 $('copy').addEventListener('click',async()=>{const t=$('out').value;
  try{await navigator.clipboard.writeText(t);$('stat').textContent='已複製結果'}
  catch(e){const ta=$('out');const h=ta.classList.contains('hide');ta.classList.remove('hide');ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}if(h)ta.classList.add('hide');$('stat').textContent=ok?'已複製結果':'無法自動複製，請在「Markdown」分頁手動選取複製'}});
+let fmt=store.get('mdclean.fmt')==='html'?'html':'md';
+function setFmt(f){fmt=f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-selected',x.dataset.f===f));$('lenBox').classList.toggle('hide',f!=='html');$('in').placeholder=f==='html'?'貼上 HTML 原始碼；或直接從網頁選取內容複製後貼上（會自動取出 HTML）':'把 Markdown 貼在這裡';}
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{setFmt(b.dataset.f);run()}));
+$('longLen').addEventListener('input',later);
+$('in').addEventListener('paste',e=>{const h=e.clipboardData&&e.clipboardData.getData('text/html');if(!h)return;if(fmt!=='html')return;e.preventDefault();const body=(h.match(/<!--StartFragment-->([\s\S]*?)<!--EndFragment-->/)||[0,h])[1];const ta=$('in');const a=ta.selectionStart,b2=ta.selectionEnd;ta.value=ta.value.slice(0,a)+body+ta.value.slice(b2);run()});
+setFmt(fmt);
 $('in').value=store.get('mdclean.src')??SAMPLE;
 window.mdcleanHist&&mdcleanHist.initAdmin($('hist'));
 run();
