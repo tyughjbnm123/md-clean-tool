@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>連線測試</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111522,#e6e9f2);--mute:light-dark(#566078,#9aa3ba);--line:light-dark(#d5dbea,#263052);--acc:#1240e0;--ok:light-dark(#11692c,#8fe0a6);--ng:light-dark(#a3122a,#ff9aa8)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px;border-top:4px solid var(--acc)}
+h1{font-size:22px;margin:0 0 4px}p{margin:0 0 14px;color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse}td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r{width:70px;font-weight:700;white-space:nowrap}.ok{color:var(--ok)}.ng{color:var(--ng)}.wait{color:var(--mute)}
+small{color:var(--mute)}
+button{min-height:40px;padding:0 16px;font:inherit;font-size:14px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;font-weight:600;cursor:pointer;margin-top:14px}
+#msg{margin-left:10px;font-size:14px;color:var(--mute)}
+</style></head><body><main>
+<h1>連線測試</h1>
+<p>打開後會自動測試這台電腦連不連得到下列服務，只是嘗試連線，不會送出任何資料。全部跑完約 10 秒。</p>
+<table id="t"></table>
+<button id="copy">複製結果</button><span id="msg"></span>
+</main>
+<script>
+{
+const L=[
+ ['GitHub 網站（本工具所在）','https://tyughjbnm123.github.io/md-clean-tool/lib/index.css'],
+ ['GitHub API','https://api.github.com/zen'],
+ ['GitHub 檔案下載','https://raw.githubusercontent.com/tyughjbnm123/md-clean-tool/main/README.md'],
+ ['Supabase 資料庫','https://supabase.co/'],
+ ['Cloudflare Workers','https://workers.dev/'],
+ ['Cloudflare Pages','https://pages.dev/'],
+ ['Vercel','https://vercel.app/'],
+ ['Netlify','https://app.netlify.com/'],
+ ['Formspree 表單服務','https://formspree.io/'],
+ ['Airtable','https://api.airtable.com/'],
+ ['Notion API','https://api.notion.com/'],
+ ['Microsoft Graph（Teams／SharePoint）','https://graph.microsoft.com/v1.0/'],
+ ['Power Automate','https://make.powerautomate.com/'],
+ ['unpkg（外部套件）','https://unpkg.com/'],
+ ['jsDelivr（外部套件）','https://cdn.jsdelivr.net/'],
+ ['Google Firebase','https://firestore.googleapis.com/'],
+ ['Google Apps Script','https://script.google.com/'],
+];
+const t=document.getElementById('t');
+t.innerHTML=L.map((x,i)=>`<tr><td class="r wait" id="s${i}">測試中</td><td>${x[0]}<br><small>${new URL(x[1]).host}</small></td></tr>`).join('');
+const res=[];
+function test(u){const c=new AbortController();const tm=setTimeout(()=>c.abort(),8000);
+ return fetch(u,{mode:'no-cors',cache:'no-store',signal:c.signal}).then(()=>true,()=>false).finally(()=>clearTimeout(tm))}
+Promise.all(L.map((x,i)=>test(x[1]).then(ok=>{res[i]=ok;const s=document.getElementById('s'+i);s.className='r '+(ok?'ok':'ng');s.textContent=ok?'✓ 可連':'✗ 不通'}))).then(()=>{document.getElementById('msg').textContent='測試完成'});
+document.getElementById('copy').addEventListener('click',async()=>{
+ const txt=L.map((x,i)=>`${res[i]===undefined?'…':res[i]?'✓':'✗'} ${x[0]} (${new URL(x[1]).host})`).join('\n');
+ let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+ document.getElementById('msg').textContent=ok?'已複製，貼回給 Claude 即可':'無法自動複製，請直接截圖';});
+}
+</script></body></html>
