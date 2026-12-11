@@ -185,7 +185,7 @@ function fixEsc(line,hit,render){
  let i=0;
  while((i=t.indexOf('\\',i))>=0){
   const c=t[i+1];
-  if(c&&/[!-\/:-@\[-`{-~]/.test(c)&&c!=='|'&&c!=='\\'){
+  if(c&&/[!-\/:-@\[-`{-~]/.test(c)&&c!=='|'&&c!=='\\'&&c!=='*'){
    const cand=t.slice(0,i)+t.slice(i+1);
    if(render(p.back(cand))===base){t=cand;hit('escape');i+=1;continue}
    i+=2;continue}
@@ -273,7 +273,7 @@ $('def').addEventListener('click',()=>{RULES.forEach(r=>$('r_'+r.id).checked=r.o
 $('sample').addEventListener('click',()=>{$('in').value=SAMPLE;run()});
 $('clear').addEventListener('click',()=>{$('in').value='';run();$('in').focus()});
 $('use').addEventListener('click',()=>{$('in').value=$('out').value;run()});
-$('save').addEventListener('click',()=>{const t=$('out').value;if(!t){$('stat').textContent='沒有可儲存的內容';return}const src=$('in').value;const o={};RULES.forEach(r=>o[r.id]=$('r_'+r.id).checked);const cn=cleanMd(window.__mdsrc||src,o,lute||noLute).cnt;let tt=0;for(const k in cn)tt+=cn[k];window.mdcleanLog&&mdcleanLog('admin',src,t,cn);setTimeout(()=>window.mdcleanHist&&mdcleanHist.auth&&mdcleanHist.list(),800);$('stat').textContent='已儲存';setTimeout(()=>{$('stat').textContent=typeof msg!=='undefined'?msg:''},2000)});
+$('save').addEventListener('click',()=>{const t=$('out').value;if(!t){$('stat').textContent='沒有可儲存的內容';return}let src=$('in').value;if(fmt==='html')src=src.replace(/\s(style|class|lang|align|width|height|valign|cellpadding|cellspacing|border)=("[^"]*"|'[^']*')/gi,'');const o={};RULES.forEach(r=>o[r.id]=$('r_'+r.id).checked);const cn=cleanMd(window.__mdsrc||src,o,lute||noLute).cnt;let tt=0;for(const k in cn)tt+=cn[k];window.mdcleanLog&&mdcleanLog('admin',src,t,cn);setTimeout(()=>window.mdcleanHist&&mdcleanHist.auth&&mdcleanHist.list(),800);$('stat').textContent='已儲存';setTimeout(()=>{$('stat').textContent=typeof msg!=='undefined'?msg:''},2000)});
 $('copy').addEventListener('click',async()=>{const t=$('out').value;
  try{await navigator.clipboard.writeText(t);$('stat').textContent='已複製結果'}
  catch(e){const ta=$('out');const h=ta.classList.contains('hide');ta.classList.remove('hide');ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}if(h)ta.classList.add('hide');$('stat').textContent=ok?'已複製結果':'無法自動複製，請在「Markdown」分頁手動選取複製'}});

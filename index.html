@@ -178,7 +178,7 @@ function fixEsc(line,hit,render){
  let i=0;
  while((i=t.indexOf('\\',i))>=0){
   const c=t[i+1];
-  if(c&&/[!-\/:-@\[-`{-~]/.test(c)&&c!=='|'&&c!=='\\'){
+  if(c&&/[!-\/:-@\[-`{-~]/.test(c)&&c!=='|'&&c!=='\\'&&c!=='*'){
    const cand=t.slice(0,i)+t.slice(i+1);
    if(render(p.back(cand))===base){t=cand;hit('escape');i+=1;continue}
    i+=2;continue}
